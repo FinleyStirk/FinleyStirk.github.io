@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finley - Weeknote 29/11/26</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=51" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..600;1,14..32,400..600&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/static/media/site/favicon_f.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.querySelector('.post-content'), {
+      delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}],
+      macros: {'\\argmax': '\\operatorname*{argmax}'},
+      throwOnError: false
+    })"></script>
+  <style>.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }</style>
+</head>
+<body class="weeknote-page">
+  <!-- Site navigation: a thin bar fixed to the top of the window (same as every other page). No item is marked active on a single note. -->
+  <nav class="site-nav" aria-label="Main">
+    <a class="site-nav-name" href="/">Finley Stirk</a>
+    <a href="/">About</a>
+    <a href="/projects/">Projects</a>
+    <a href="/weeknotes/">Weeknotes</a>
+  </nav>
+
+  <main class="post-container">
+
+    <header class="post-header">
+      <h1>Weeknotes: 29th November 2026</h1>
+    </header>
+
+    <article class="post-content">
+      <p>
+        This week's notes will be rather brief as I have been absorbed in standard end-of-term turmoil. However, I did have time to implement the EM algorithm I described in my <a href="/weeknotes/22-11-26.html">previous weeknotes</a> and do some preliminary comparisons to the other training methods.
+      </p>
+
+      <p>
+        I started this week by implementing the EM approach I detailed in <a href="/weeknotes/22-11-26.html">last week's weeknotes</a>. As I suspected, this was actually quite a simple implementation as the logistic regression classifier is the exact same as in all the simple models. The only thing I had to change, which was something <a href="https://www.aneeshnaik.com/" target="_blank" rel="noopener noreferrer">Aneesh</a> pointed out to me in our previous meeting, was that there are far too many pixels to geometrically calculate the share of a bag's area each pixel represented. This wasn't a big problem, however, as it's something that can easily be approximated with <a href="https://en.wikipedia.org/wiki/Monte_Carlo_method" target="_blank" rel="noopener noreferrer">Monte-Carlo</a> sampling.
+      </p>
+
+      <p>
+        With that, I could then run the first comparison tests to see how much better MIL would perform compared to the other methods. However, seeing the results was sadly not as triumphant as I had hoped.
+      </p>
+
+      <figure class="post-image post-image--wide">
+        <img src="/static/media/weeknotes/29-11-26/first_comparison.png" alt="first_comparison">
+      </figure>
+
+      <p>
+        While this result left me feeling a bit despondent, it wasn't exactly unexpected. As I have commented in <a href="/weeknotes/15-11-26.html">previous weeks</a>, the closeness of filtered to omniscient meant that it was basically impossible for MIL to do better in this context. To quantify this point, I decided to go back and investigate why filtered was performing so well. To do this, I realised I should be looking at the label accuracy of the noisy synthetic data. By this I mean the probability that a point stays in the same habitat type even after the artificial noise has been added. To do this, I set the number of points extremely high (10,000 occurrences) and compared how label accuracy varies with the uncertainty threshold of the filter. In addition, I also plotted the percentage of the data that was left behind to show how big of an impact each filter had on the sample size.
+      </p>
+
+      <figure class="post-image post-image--wide">
+        <img src="/static/media/weeknotes/29-11-26/label_accuracy.png" alt="label_accuracy">
+      </figure>
+
+      <p>
+        This result revealed something obvious that I should have realised from the start. The problem is that an aggressive filter leaves you with essentially perfect label accuracy, so the comparison is essentially just against the omniscient model with a lower value of $n$. Therefore, a more interesting comparison will be to see how filtered compares to MIL as $n$ and the underlying uncertainty distribution vary. Varying $n$ is trivial, so that's the first thing I tested, and it gave some more hopeful results. In addition to just plotting the mean, I also shaded the range of scores across each fold.
+      </p>
+
+      <figure class="post-image post-image--wide">
+        <img src="/static/media/weeknotes/29-11-26/score_against_n.png" alt="score_against_n">
+      </figure>
+    </article>
+
+  </main>
+
+  <script src="/static/js/cursor-glow.js?v=5" defer></script>
+  <script src="/static/js/site-nav.js?v=4" defer></script>
+</body>
+</html>
