@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finley - Weeknote 06/12/26</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=51" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..600;1,14..32,400..600&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/static/media/site/favicon_f.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.querySelector('.post-content'), {
+      delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}],
+      macros: {'\\argmax': '\\operatorname*{argmax}'},
+      throwOnError: false
+    })"></script>
+  <style>.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }</style>
+</head>
+<body class="weeknote-page">
+  <!-- Site navigation: a thin bar fixed to the top of the window (same as every other page). No item is marked active on a single note. -->
+  <nav class="site-nav" aria-label="Main">
+    <a class="site-nav-name" href="/">Finley Stirk</a>
+    <a href="/">About</a>
+    <a href="/projects/">Projects</a>
+    <a href="/weeknotes/">Weeknotes</a>
+  </nav>
+
+  <main class="post-container">
+
+    <header class="post-header">
+      <h1>Weeknotes: 6th December 2026</h1>
+    </header>
+
+    <article class="post-content">
+      <p>
+        This week I've decided that the synthetic data should also make use of fuzzy labels, as that is a more accurate depiction of the real-world data. What I mean by this is that in all my previous experiments, the assumption of my synthetic data was that every species was a 100% habitat specialist whose true location was never outside of that habitat. This, in hindsight, was a pretty gross oversimplification of the data and hid the true promise of the MIL approach.
+      </p>
+
+      <p>
+        The way I modelled the uncertainty of the appropriate habitat label in the empirical data was to break it up into two steps. First, for each habitat type $h$, I calculated the probability that a record in habitat $h$ comes from a species with a habitat set of length $k$.
+      </p>
+
+      <figure class="post-image post-image--wide">
+        <img src="/static/media/weeknotes/06-12-26/habitat_set_lengths.png" alt="Habitat set length given true habitat matrix">
+      </figure>
+
+      <p>
+        The next step is to get, for records in $h$ whose habitat set has other habitats, the share of those other habitats that are $j$.
+      </p>
+
+      <figure class="post-image post-image--wide">
+        <img src="/static/media/weeknotes/06-12-26/cohabitation_matrix.png" alt="Cohabitation matrix">
+      </figure>
+
+      <p>
+        Using these probabilities I can add fuzzy labels to synthetic data using the following algorithm. For every point, given that its true location is in habitat $h$, the length of its possible habitat set $k$ is sampled from the distribution $P(k | h)$. Using this, k - 1 other habitats are drawn from the probability distribution $C[h]$ (without replacement and renormalised after every pick). This gives each point a set of soft labels which I then treat as having equal weight $1/k$.
+      </p>
+
+      <p>
+        The only change to the training I had to make to accommodate these labels is that bags need to be able to have multiple labels with different weights. This requires modifying the prior so that it not only considers the geometry, but also the probability of each label in the habitat set $l_b(h_i)$. For more context about this you can refer back to my <a href="/weeknotes/22-11-26.html">previous weeknotes</a>.
+      </p>
+
+      <div class="math-block">
+        $$ \pi_{bi} = \frac{|A_i \cap A_b|}{|A_b|} \cdot l_b(h_i) $$
+      </div>
+
+      <p>
+        With this updated, I can now see how well each training method handles the fuzzy labels. To measure this I varied how many of the synthetic records are given their true label vs how many are given a set of fuzzy labels.
+      </p>
+
+      <figure class="post-image post-image--wide">
+        <img src="/static/media/weeknotes/06-12-26/fuzziness_score.png" alt="Score against Label Fuzziness">
+      </figure>
+
+      <p>
+        When I first saw this result I thought there must be something wrong as it seemed too good to be true, as my MIL technique was not just significantly outperforming the filtered and naive models, but was also beating the omniscient model. This seemed like an error, but I realised that the reason this could be happening is that the MIL's reweighting of pixels means that it does a good job of counteracting ambiguous labels. I think the best way to illustrate this is with an example: consider a synthetic record which is placed in a big forest area with the soft labels {forest, grassland, farmland}. Even after the noise is added it still has mostly forest pixels in its uncertainty area. When it comes to training, the omniscient model treats the pixel the point is on as being equally likely to be forest, grassland or farmland, but the MIL model reweights all its pixels in the bag based on their embeddings which allows it to adjust the weights of each label as it learns what a forest pixel embedding looks like. This makes me very excited to try to do some experiments next week on some of the real data! (When I will hopefully muster the courage to run a job on the cluster)
+      </p>
+    </article>
+
+  </main>
+
+  <script src="/static/js/cursor-glow.js?v=5" defer></script>
+  <script src="/static/js/site-nav.js?v=4" defer></script>
+</body>
+</html>
